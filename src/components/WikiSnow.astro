@@ -1,21 +1,72 @@
----
-// Match the size and pace of the ArtCraft website's snow.
-const flakes = Array.from({ length: 36 }, (_, index) => ({
-  left: `${(index * 37.7 + 3) % 100}%`,
-  '--size': `${((2 + ((index * 13) % 23) / 10) * 1.2).toFixed(2)}px`,
-  '--drift': `${((index * 23) % 73) - 36}px`,
-  '--duration': `${15 + (index * 7) % 13}s`,
-  '--delay': `-${(index * 7.3) % 27}s`,
-  opacity: 0.32 + ((index * 11) % 31) / 100,
-}));
----
+<div class="wiki-snow" data-wiki-snow aria-hidden="true" hidden transition:persist="wiki-snow"></div>
 
-<div class="wiki-snow" aria-hidden="true" transition:persist="wiki-snow">
-  {flakes.map((flake) => <span style={flake}></span>)}
-</div>
+<script>
+  // Browser timeouts use a signed 32-bit delay.
+  const maxTimeoutDelay = 2 ** 31 - 1;
+  const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+  let snow: HTMLElement | null;
+  let timeout: number | undefined;
+
+  function addFlakes(overlay: HTMLElement) {
+    // Match the size and pace of the ArtCraft website's snow.
+    const flakes = Array.from({ length: 36 }, (_, index) => {
+      const flake = document.createElement('span');
+      flake.style.left = `${(index * 37.7 + 3) % 100}%`;
+      flake.style.setProperty('--size', `${((2 + ((index * 13) % 23) / 10) * 1.2).toFixed(2)}px`);
+      flake.style.setProperty('--drift', `${((index * 23) % 73) - 36}px`);
+      flake.style.setProperty('--duration', `${15 + (index * 7) % 13}s`);
+      flake.style.setProperty('--delay', `-${(index * 7.3) % 27}s`);
+      flake.style.opacity = String(0.32 + ((index * 11) % 31) / 100);
+      return flake;
+    });
+    overlay.append(...flakes);
+  }
+
+  function suspendSnow() {
+    window.clearTimeout(timeout);
+    if (snow) snow.hidden = true;
+  }
+
+  function updateSnow() {
+    if (!snow || document.hidden || !motion.matches) {
+      suspendSnow();
+      return;
+    }
+
+    const now = new Date();
+    const month = now.getMonth();
+    const year = now.getFullYear();
+    // Months are zero-based. Winter starts December 1 and ends March 1.
+    const inSeason = month === 11 || month < 2;
+    const nextChange = inSeason
+      ? new Date(year + (month === 11 ? 1 : 0), 2, 1)
+      : new Date(year, 11, 1);
+
+    snow.hidden = !inSeason;
+    if (inSeason && !snow.childElementCount) addFlakes(snow);
+    if (!inSeason && snow.childElementCount) snow.replaceChildren();
+
+    window.clearTimeout(timeout);
+    timeout = window.setTimeout(updateSnow, Math.min(nextChange.getTime() - now.getTime(), maxTimeoutDelay));
+  }
+
+  function bindSnow() {
+    snow = document.querySelector('[data-wiki-snow]');
+    updateSnow();
+  }
+
+  bindSnow();
+  document.addEventListener('astro:after-swap', bindSnow);
+  document.addEventListener('visibilitychange', updateSnow);
+  motion.addEventListener('change', updateSnow);
+  window.addEventListener('focus', updateSnow);
+  window.addEventListener('pageshow', updateSnow);
+  window.addEventListener('pagehide', suspendSnow);
+</script>
 
 <style>
   .wiki-snow {
+    display: none;
     position: fixed;
     z-index: 1;
     inset: 0;
@@ -29,14 +80,21 @@ const flakes = Array.from({ length: 36 }, (_, index) => ({
     color: #718aa4;
   }
 
-  .wiki-snow span {
+  .wiki-snow > :global(span) {
     position: absolute;
     inset-block-start: -6px;
     inline-size: var(--size);
     block-size: var(--size);
     border-radius: 50%;
     background: currentColor;
-    animation: fall var(--duration) var(--delay) linear infinite;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .wiki-snow:not([hidden]) { display: block; }
+
+    .wiki-snow:not([hidden]) > :global(span) {
+      animation: fall var(--duration) var(--delay) linear infinite;
+    }
   }
 
   @keyframes fall {
@@ -44,10 +102,6 @@ const flakes = Array.from({ length: 36 }, (_, index) => ({
   }
 
   @media (max-width: 48rem) {
-    .wiki-snow span:nth-child(n + 21) { display: none; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .wiki-snow { display: none; }
+    .wiki-snow > :global(span:nth-child(n + 21)) { display: none; }
   }
 </style>
