@@ -2,10 +2,12 @@
 import { apps, appCategories, thirdPartyApps } from '../data/apps.mjs';
 import WikiAppName from './WikiAppName.astro';
 import WikiGuideLinks from './WikiGuideLinks.astro';
+import WikiSnow from './WikiSnow.astro';
 const pathname = Astro.url.pathname;
 const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
 ---
 <div class="wiki-sidebar-inner" transition:persist="wiki-sidebar">
+  <WikiSnow surface="menu" />
   <label class="wiki-search-label" for="wiki-app-search">Find an app</label>
   <input id="wiki-app-search" type="search" placeholder="Search apps..." autocomplete="off" />
   <a href="/" class:list={['wiki-home-link', { active: pathname === '/' }]}><span>All documentation</span></a>

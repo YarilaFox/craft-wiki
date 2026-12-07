@@ -1,17 +1,27 @@
-<div class="wiki-snow" data-wiki-snow aria-hidden="true" hidden transition:persist="wiki-snow"></div>
+---
+interface Props {
+  surface: 'home' | 'menu';
+}
+
+const { surface } = Astro.props;
+---
+<div class:list={['wiki-snow-surface', `wiki-snow-${surface}`]} aria-hidden="true">
+  <div class="wiki-snow" data-wiki-snow={surface} hidden></div>
+</div>
 
 <script>
   // Browser timeouts use a signed 32-bit delay.
   const maxTimeoutDelay = 2 ** 31 - 1;
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
-  let snow: HTMLElement | null;
+  let surfaces: NodeListOf<HTMLElement>;
   let timeout: number | undefined;
 
-  function addFlakes(overlay: HTMLElement) {
-    // Match the size and pace of the ArtCraft website's snow.
-    const flakes = Array.from({ length: 36 }, (_, index) => {
+  function addFlakes(surface: HTMLElement) {
+    // Share the desktop flake budget between the homepage and the menu.
+    const count = surface.dataset.wikiSnow === 'home' ? 22 : 14;
+    const flakes = Array.from({ length: count }, (_, index) => {
       const flake = document.createElement('span');
-      flake.style.left = `${(index * 37.7 + 3) % 100}%`;
+      flake.style.insetInlineStart = `${(index * 37.7 + 3) % 100}%`;
       flake.style.setProperty('--size', `${((2 + ((index * 13) % 23) / 10) * 1.2).toFixed(2)}px`);
       flake.style.setProperty('--drift', `${((index * 23) % 73) - 36}px`);
       flake.style.setProperty('--duration', `${15 + (index * 7) % 13}s`);
@@ -19,16 +29,16 @@
       flake.style.opacity = String(0.32 + ((index * 11) % 31) / 100);
       return flake;
     });
-    overlay.append(...flakes);
+    surface.append(...flakes);
   }
 
   function suspendSnow() {
     window.clearTimeout(timeout);
-    if (snow) snow.hidden = true;
+    surfaces.forEach(surface => { surface.hidden = true; });
   }
 
   function updateSnow() {
-    if (!snow || document.hidden || !motion.matches) {
+    if (!surfaces.length || document.hidden || !motion.matches) {
       suspendSnow();
       return;
     }
@@ -42,16 +52,18 @@
       ? new Date(year + (month === 11 ? 1 : 0), 2, 1)
       : new Date(year, 11, 1);
 
-    snow.hidden = !inSeason;
-    if (inSeason && !snow.childElementCount) addFlakes(snow);
-    if (!inSeason && snow.childElementCount) snow.replaceChildren();
+    for (const surface of surfaces) {
+      surface.hidden = !inSeason;
+      if (inSeason && !surface.childElementCount) addFlakes(surface);
+      if (!inSeason && surface.childElementCount) surface.replaceChildren();
+    }
 
     window.clearTimeout(timeout);
     timeout = window.setTimeout(updateSnow, Math.min(nextChange.getTime() - now.getTime(), maxTimeoutDelay));
   }
 
   function bindSnow() {
-    snow = document.querySelector('[data-wiki-snow]');
+    surfaces = document.querySelectorAll('[data-wiki-snow]');
     updateSnow();
   }
 
@@ -65,15 +77,44 @@
 </script>
 
 <style>
+  .wiki-snow-surface {
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .wiki-snow-home {
+    position: fixed;
+    inset-block: var(--sl-nav-height) 0;
+    inset-inline: var(--sl-content-inline-start, 0px) 0;
+  }
+
+  /* Keep the snow in view as the navigation scrolls, without taking up space. */
+  .wiki-snow-menu {
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 0;
+  }
+
   .wiki-snow {
     display: none;
-    position: fixed;
-    z-index: 1;
+    position: absolute;
     inset: 0;
     overflow: hidden;
-    pointer-events: none;
+    overflow: clip;
+    container-type: size;
     color: #bfcdf6;
-    mask-image: radial-gradient(ellipse 50% 65% at center, transparent 48%, #000 100%);
+  }
+
+  .wiki-snow-home .wiki-snow {
+    --fall-height: calc(100dvh - var(--sl-nav-height));
+    mask-image: radial-gradient(ellipse 60% 75% at center, transparent 42%, #000 95%);
+  }
+
+  .wiki-snow-menu .wiki-snow {
+    /* Starlight's sidebar content starts 1rem below the top of the panel. */
+    --fall-height: calc(100dvh - var(--sl-nav-height) - 1rem);
+    block-size: var(--fall-height);
+    mask-image: linear-gradient(to right, #0009, transparent 25% 69%, #000);
   }
 
   :global(:root[data-theme='light']) .wiki-snow {
@@ -89,7 +130,7 @@
     background: currentColor;
   }
 
-  @media (prefers-reduced-motion: no-preference) {
+  @media screen and (prefers-reduced-motion: no-preference) {
     .wiki-snow:not([hidden]) { display: block; }
 
     .wiki-snow:not([hidden]) > :global(span) {
@@ -98,10 +139,15 @@
   }
 
   @keyframes fall {
-    to { transform: translate3d(var(--drift), calc(100dvh + 6px), 0); }
+    to {
+      transform: translate3d(var(--drift), calc(var(--fall-height, 100vh) + 6px), 0);
+      transform: translate3d(var(--drift), calc(100cqh + 6px), 0);
+    }
   }
 
-  @media (max-width: 48rem) {
-    .wiki-snow > :global(span:nth-child(n + 21)) { display: none; }
+  @media (max-width: 49.99rem) {
+    :global(body:has(#starlight__sidebar:popover-open)) .wiki-snow-home { display: none; }
+    .wiki-snow-home .wiki-snow > :global(span:nth-child(n + 17)),
+    .wiki-snow-menu .wiki-snow > :global(span:nth-child(n + 11)) { display: none; }
   }
 </style>

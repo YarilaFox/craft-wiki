@@ -74,7 +74,7 @@ header.header {
 .wiki-icon-moon { display:none; }
 .wiki-header-links > .wiki-header-cta { min-width:120px; background:#f7f7f5; color:#15161a; }
 .wiki-header-links > .wiki-header-cta:hover { background:#dfe5f6; color:#15161a; }
-.wiki-sidebar-inner { width:100%; padding-bottom:24px; }
+.wiki-sidebar-inner { width:100%; padding-bottom:24px; isolation:isolate; }
 .wiki-search-label { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
 #wiki-app-search { width:100%; padding:12px 14px; background:#1a1b22; border:1px solid #30323b; border-radius:6px; color:#f4f3f0; font:14px 'Inter Variable', sans-serif; }
 .wiki-home-link { display:block; margin:24px 0 26px; padding:8px 10px 8px 4px; font-size:14px; color:#a4a6b2; text-decoration:none; }
@@ -111,7 +111,7 @@ header.header {
 .wiki-guide-children { padding:2px 0 4px 12px; }
 .wiki-guide-children a { line-height:1.45; }
 #wiki-no-results { font-size:13px; color:#a4a6b2; padding:10px; }
-.wiki-home { padding:36px 0 70px; }
+.wiki-home { padding:36px 0 70px; isolation:isolate; }
 .wiki-home > .wiki-eyebrow { margin:0 0 20px; }
 .sl-markdown-content .wiki-home h1 { margin:0 0 24px; padding:0; border:0; font:750 clamp(44px,5.2vw,76px)/1.02 'Archivo Variable', sans-serif; letter-spacing:-.055em; color:#f4f3f0; }
 .wiki-home h1 em { font:italic 400 1em/1 'Instrument Serif', Georgia, serif; color:#b9cbff; }
