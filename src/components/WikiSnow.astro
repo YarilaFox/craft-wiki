@@ -12,9 +12,12 @@ const { surface } = Astro.props;
 <script>
   // Browser timeouts use a signed 32-bit delay.
   const maxTimeoutDelay = 2 ** 31 - 1;
+  const preferenceKey = 'wiki-snow-hidden';
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let surfaces: NodeListOf<HTMLElement>;
   let timeout: number | undefined;
+  let snowHidden = false;
+  try { snowHidden = localStorage.getItem(preferenceKey) === 'true'; } catch { /* Storage can be blocked. */ }
 
   function addFlakes(surface: HTMLElement) {
     // Share the desktop flake budget between the homepage and the menu.
@@ -38,11 +41,6 @@ const { surface } = Astro.props;
   }
 
   function updateSnow() {
-    if (!surfaces.length || document.hidden || !motion.matches) {
-      suspendSnow();
-      return;
-    }
-
     const now = new Date();
     const month = now.getMonth();
     const year = now.getFullYear();
@@ -51,11 +49,22 @@ const { surface } = Astro.props;
     const nextChange = inSeason
       ? new Date(year + (month === 11 ? 1 : 0), 2, 1)
       : new Date(year, 11, 1);
+    const available = surfaces.length > 0 && motion.matches;
+    const toggle = document.querySelector<HTMLButtonElement>('.wiki-snow-toggle');
+    if (toggle) {
+      toggle.hidden = !available || !inSeason;
+      toggle.querySelector('span')!.textContent = snowHidden ? 'Show snow' : 'Hide snow';
+    }
+    if (!available || document.hidden) {
+      suspendSnow();
+      return;
+    }
 
+    const snowing = inSeason && !snowHidden;
     for (const surface of surfaces) {
-      surface.hidden = !inSeason;
-      if (inSeason && !surface.childElementCount) addFlakes(surface);
-      if (!inSeason && surface.childElementCount) surface.replaceChildren();
+      surface.hidden = !snowing;
+      if (snowing && !surface.childElementCount) addFlakes(surface);
+      if (!snowing && surface.childElementCount) surface.replaceChildren();
     }
 
     window.clearTimeout(timeout);
@@ -68,6 +77,19 @@ const { surface } = Astro.props;
   }
 
   bindSnow();
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element) || !event.target.closest('.wiki-snow-toggle')) return;
+    snowHidden = !snowHidden;
+    try {
+      localStorage.setItem(preferenceKey, String(snowHidden));
+    } catch { /* The preference still works during client-side navigation. */ }
+    updateSnow();
+  });
+  window.addEventListener('storage', event => {
+    if (event.key !== preferenceKey && event.key !== null) return;
+    snowHidden = event.newValue === 'true';
+    updateSnow();
+  });
   document.addEventListener('astro:after-swap', bindSnow);
   document.addEventListener('visibilitychange', updateSnow);
   motion.addEventListener('change', updateSnow);

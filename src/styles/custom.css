@@ -62,6 +62,7 @@ header.header {
 .wiki-header-links { --wiki-header-invert-bg:#fff; --wiki-header-invert-fg:#0b0b0c; display:flex; align-self:stretch; align-items:stretch; flex-shrink:0; gap:0; border-left:1px solid #30323b; color:#a4a6b2; }
 .wiki-header-links > * { display:inline-flex; align-items:center; justify-content:center; min-height:100%; border:0; border-right:1px solid #30323b; border-radius:0; background:transparent; color:inherit; text-decoration:none; cursor:pointer; transition:background-color .16s ease,color .16s ease; }
 .wiki-header-links > :last-child { border-right:0; }
+.wiki-header-links > .wiki-snow-toggle[hidden] { display:none; }
 .wiki-header-links > .wiki-header-icon:hover,
 .wiki-header-link:hover > span { background:var(--wiki-header-invert-bg); color:var(--wiki-header-invert-fg); }
 .wiki-header-links > :focus-visible { outline:2px solid #b9cbff; outline-offset:-4px; z-index:1; }
