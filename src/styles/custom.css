@@ -185,6 +185,22 @@ header.header {
   .wiki-header-link { padding-inline:0; }
 }
 
+@media (max-width:26rem) {
+  .wiki-header-links:has(.wiki-snow-toggle:not([hidden])) :is(.wiki-header-browse, .wiki-snow-toggle) {
+    inline-size:3rem;
+    text-align:center;
+    white-space:normal;
+  }
+  .wiki-header-links:has(.wiki-snow-toggle:not([hidden])) :is(.wiki-header-browse, .wiki-snow-toggle) > span {
+    padding-inline:2px;
+  }
+}
+
+@media (max-width:21.25rem) {
+  .wiki-header-links:has(.wiki-snow-toggle:not([hidden])) :is(.wiki-header-browse, .wiki-snow-toggle) { inline-size:2.875rem; }
+  .wiki-header-links:has(.wiki-snow-toggle:not([hidden])) .wiki-header-cta { padding-inline:3px; }
+}
+
 :root[data-theme='light'] .wiki-brand,
 :root[data-theme='light'] .sl-markdown-content .wiki-home h1,
 :root[data-theme='light'] .sl-markdown-content .app-category-heading h3,
