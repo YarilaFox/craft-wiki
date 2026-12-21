@@ -13,6 +13,11 @@ export const onRequest = defineRouteMiddleware(async (context) => {
   const match = /^apps\/([^/]+)\/((?:[^/]+\/)?[^/]+)$/.exec(route.id);
   if (!match) return;
 
+  // Keep Starlight's heading levels, slugs and translations, but render this list
+  // under the active article instead of reserving the second column.
+  context.locals.wikiOutline = route.toc?.items;
+  route.toc = undefined;
+
   const pages = [];
   // A shared guide's pages link only to each other, not on into the apps.
   const guide = sharedGuides.find(([slug]) => slug === match[1]);

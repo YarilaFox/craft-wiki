@@ -13,7 +13,7 @@ const slugs = [
 <nav class="wiki-app-showcase" aria-label="Craft Apps">
   {slugs.map((slug) => {
     const app = appVisuals[slug];
-    return <a href={`/apps/${slug}/overview/`} title={app.name}>
+    return <a href={`/apps/${slug}/`} title={app.name}>
       <img src={`/assets/apps/${slug}.webp`} alt="" loading="eager" decoding="async" />
       <span>{app.name}</span>
     </a>;

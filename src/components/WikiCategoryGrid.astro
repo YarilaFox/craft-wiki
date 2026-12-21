@@ -1,7 +1,9 @@
 ---
+import WikiGuideCard from './WikiGuideCard.astro';
+import WikiIcon from './WikiIcon.astro';
 import { getCollection } from 'astro:content';
 import { appVisuals } from '../data/appVisuals.mjs';
-import { categoryId, compareCategories, pageTypes } from '../data/pageCategories.mjs';
+import { categoryId, compareCategories } from '../data/pageCategories.mjs';
 
 interface Props {
   // The app folder under src/content/docs/apps/.
@@ -13,9 +15,10 @@ interface Props {
 }
 
 const { app, category, parent } = Astro.props;
+const Heading = category ? 'h2' : 'h3';
+const Subheading = category ? 'h3' : 'h4';
 const visual = appVisuals[app];
 if (!visual) throw new Error(`WikiCategoryGrid: "${app}" has no entry in src/data/appVisuals.mjs.`);
-const icon = `/assets/apps/${app}.${visual.icon ?? 'webp'}`;
 const style = `--app-color:${visual.color};--app-ink-light:${visual.inkLight ?? visual.color};--app-ink-dark:${visual.inkDark ?? visual.color}`;
 const prefix = `apps/${app}/`;
 const production = import.meta.env.MODE === 'production';
@@ -27,8 +30,9 @@ const entries = (await getCollection('docs'))
 const landings = new Map(entries
   .filter((entry) => entry.id.slice(prefix.length).split('/').length === 2 && entry.data.category)
   .map((entry) => {
-    const [folder] = entry.id.slice(prefix.length).split('/');
-    return [entry.data.category, { href: `/apps/${app}/${entry.id.slice(prefix.length)}/`, folder }];
+    const slug = entry.id.slice(prefix.length);
+    const [folder] = slug.split('/');
+    return [entry.data.category, { href: `/apps/${app}/${slug}/`, folder, slug }];
   }));
 
 // The categories that hold at least one page of the app, landing pages aside.
@@ -45,11 +49,11 @@ const pages = entries
   .map((entry) => {
     const slug = entry.id.slice(prefix.length);
     return {
+      slug,
       href: `/apps/${app}/${slug}/`,
       title: slug === 'overview' ? 'Overview' : (entry.data.sidebar.label ?? entry.data.title),
       summary: entry.data.summary ?? entry.data.description ?? '',
       cover: entry.data.cover,
-      type: entry.data.type,
       category: entry.data.category,
       subcategory: entry.data.subcategory ?? '',
       order: entry.data.sidebar.order ?? Infinity,
@@ -75,11 +79,12 @@ const sections = [...byCategory]
       .map(([name, list]) => ({ name, pages: list.sort(byOrder), order: lowest(list) }))
       // Pages without a subcategory come first, then each subcategory by its first page.
       .sort((a, b) => (a.name !== '') - (b.name !== '') || a.order - b.order);
-    const landing = landings.get(label)?.href;
+    const landing = landings.get(label);
     return {
       label,
       id: categoryId(label),
-      href: landing === Astro.url.pathname ? undefined : landing,
+      href: landing?.href === Astro.url.pathname ? undefined : landing?.href,
+      icon: landing?.slug,
       count: members.length,
       filled: filled.has(label),
       groups,
@@ -90,10 +95,13 @@ const sections = [...byCategory]
 ---
 <div class="wiki-cat not-content" style={style}>
   {!sections.length && category && <p class="wiki-cat-empty">Guides for this area are on the way.</p>}
-  {sections.map(({ label, id, href, count, filled: hasPages, groups }) => (
+  {sections.map(({ label, id, href, icon, count, filled: hasPages, groups }) => (
     <section class="wiki-cat-section" aria-labelledby={`cat-${id}`}>
       <div class="wiki-cat-heading">
-        <h3 id={`cat-${id}`}>{href ? <a href={href}>{label}</a> : label}</h3>
+        <Heading id={`cat-${id}`}>
+          {href && icon && <WikiIcon page={icon} />}
+          {href ? <a href={href}>{label}</a> : category ? 'Guides' : label}
+        </Heading>
         <span class="wiki-cat-count">{count} {count === 1 ? 'page' : 'pages'}</span>
       </div>
       {!count && (hasPages && href
@@ -101,22 +109,12 @@ const sections = [...byCategory]
         : <p class="wiki-cat-empty">Guides for this area are on the way.</p>)}
       {groups.map(({ name, pages: list }) => (
         <div class="wiki-cat-group">
-          {name && <h4 class="wiki-cat-subheading">{name}</h4>}
+          {name && <Subheading class="wiki-cat-subheading">{name}</Subheading>}
           <ul class="wiki-cat-grid" role="list">
             {list.map((page) => (
               <li>
-                <a class="wiki-cat-card" href={page.href}>
-                  <span class="wiki-cat-media">
-                    {page.cover
-                      ? <img src={page.cover} alt="" loading="lazy" decoding="async" width="1600" height="1000" />
-                      : <span class="wiki-cat-fallback"><img src={icon} alt="" loading="lazy" decoding="async" /></span>}
-                  </span>
-                  <span class="wiki-cat-body">
-                    {page.type && <span class="wiki-cat-badge" data-type={page.type}>{pageTypes[page.type]}</span>}
-                    <strong class="wiki-cat-title">{page.title}</strong>
-                    <span class="wiki-cat-summary">{page.summary}</span>
-                  </span>
-                </a>
+                <WikiGuideCard href={page.href} slug={page.slug} title={page.title}
+                  cover={page.cover} summary={page.summary} />
               </li>
             ))}
           </ul>

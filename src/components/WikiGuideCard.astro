@@ -1,0 +1,48 @@
+---
+import WikiIcon from './WikiIcon.astro';
+
+interface Props {
+  href: string;
+  slug: string;
+  title: string;
+  summary?: string;
+  cover?: string;
+  number?: number;
+  category?: string;
+}
+const { href, slug, title, summary, cover, number, category } = Astro.props;
+const Heading = number ? 'h3' : 'strong';
+---
+<a class="app-tile" href={href}>
+  <article>
+    {number && (
+      <div class="app-tile-meta">
+        <span class="app-tile-number">{String(number).padStart(2, '0')}</span>
+        <span>{category}</span>
+      </div>
+    )}
+    <div class="app-tile-media">
+      {cover
+        ? <img class="app-tile-hero" src={cover} alt="" loading={number && number <= 4 ? 'eager' : 'lazy'} />
+        : <WikiIcon page={slug} />}
+    </div>
+    <div class="app-tile-content">
+      {cover && <WikiIcon page={slug} />}
+      <Heading class="app-tile-name">{title}</Heading>
+      {summary && <p class="app-caption">{summary}</p>}
+    </div>
+  </article>
+</a>
+
+<style>
+  a.app-tile .app-tile-meta { text-transform:uppercase; white-space:normal; text-align:right; }
+  a.app-tile .app-tile-number { background:var(--app-ink-dark); }
+  a.app-tile .app-tile-media { grid-template-rows:minmax(0,1fr); }
+  a.app-tile .app-tile-content { padding:18px 20px 24px; }
+  a.app-tile .app-tile-name { margin:0; font-size:var(--guide-title-size, clamp(21px,1.8vw,26px)); letter-spacing:-.035em; }
+  .app-tile-media :global(.wiki-icon) { font-size:3.5rem; color:var(--app-ink); stroke-width:1.35; }
+  .app-tile-content :global(.wiki-icon) {
+    position:relative; display:block; width:44px; height:44px; margin:-40px 0 12px; padding:9px;
+    background:var(--app-ink); color:var(--sl-color-bg); border:2px solid var(--sl-color-bg); border-radius:10px;
+  }
+</style>

@@ -11,7 +11,7 @@ const number = String(position).padStart(2, '0');
 const icon = `/assets/apps/${slug}.${app.icon ?? 'webp'}`;
 const style = `--app-color:${app.color};--app-ink-light:${app.inkLight ?? app.color};--app-ink-dark:${app.inkDark ?? app.color}`;
 ---
-<a class:list={['app-tile', { 'app-tile-studio': isStudio }]} href={`/apps/${slug}/overview/`} style={style} aria-label={`${app.name}: ${app.caption}`}>
+<a class:list={['app-tile', { 'app-tile-studio': isStudio }]} href={`/apps/${slug}/`} style={style} aria-label={`${app.name}: ${app.caption}`}>
   <div class="app-tile-meta"><span class="app-tile-number">{number}</span><span>{app.type}</span></div>
   <div class:list={['app-tile-media', { 'app-tile-media-empty': !app.hero }]}>
     {app.hero ? <img class="app-tile-hero" src={`/assets/uploads/${slug}/${app.hero}`} alt="" loading="lazy" /> : <img class="app-tile-fallback" src={icon} alt="" loading="lazy" />}

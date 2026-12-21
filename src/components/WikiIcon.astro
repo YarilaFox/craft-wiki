@@ -1,0 +1,48 @@
+---
+const { page }: { page: string } = Astro.props;
+const icons: Record<string, string> = {
+  overview: 'overview', 'getting-started': 'start', 'install-update': 'install',
+  workflows: 'flow', 'ai-agents': 'ai', preferences: 'settings', troubleshooting: 'help',
+  'keyboard-shortcuts': 'keys', automation: 'flow', recovery: 'help', support: 'help',
+  'file-formats': 'folder', files: 'folder', citations: 'book', 'try-it-out': 'start',
+  'workflows/documents': 'artboard', 'workflows/view': 'eye', 'workflows/select': 'cursor',
+  'workflows/draw': 'draw', 'workflows/images': 'image', 'workflows/color': 'palette',
+  'workflows/effects': 'wand', 'workflows/type': 'type', 'workflows/organize': 'layers',
+  'workflows/files': 'folder', 'workflows/export': 'export', 'workflows/print': 'print',
+  'workflows/automate': 'bolt', 'workflows/customize': 'settings', 'workflows/reference': 'book',
+  'set-up-documents-and-artboards': 'new-file', 'set-up-artboards-for-video': 'video',
+  'draw-on-the-grid': 'artboard', 'draw-in-perspective': 'cube', 'start-from-a-template': 'layout',
+  'manage-color-and-proof': 'print', 'prepare-artwork-for-cmyk-print': 'print',
+  'adjust-image-colors': 'palette', 'find-your-app': 'zoom', 'command-reference': 'book',
+  'convert-files-from-the-command-line': 'terminal', 'default-new-document': 'new-file',
+  'stroke-vs-fill': 'palette', 'what-is-vector-art': 'pen', 'copy-and-paste-between-apps': 'layers',
+  'work-with-styles-and-long-text': 'type', 'slice-artwork-for-the-web': 'export',
+  'change-the-look-and-language': 'settings', 'forms-and-signing': 'pen', 'live-sessions': 'video',
+};
+// Guides use the same symbols in the tree, card and article title.
+const topics: Record<string, string> = {
+  artboards: 'artboard', guides: 'ruler', measure: 'ruler', align: 'ruler',
+  view: 'eye', views: 'eye', preview: 'eye', zoom: 'zoom', navigator: 'zoom',
+  select: 'cursor', transform: 'cursor', touch: 'cursor', rotate: 'cursor', shapes: 'shapes',
+  symbols: 'shapes', geometric: 'shapes', patterns: 'shapes', '3d': 'cube',
+  draw: 'draw', drawing: 'draw', drawings: 'draw', sketch: 'draw', paths: 'pen', path: 'pen', strokes: 'pen',
+  trace: 'pen', image: 'image', images: 'image', graphs: 'chart', data: 'chart',
+  color: 'palette', colors: 'palette', paint: 'palette', swatches: 'palette', gradients: 'palette',
+  recolor: 'palette', swatch: 'palette', effects: 'wand', shadows: 'wand', warp: 'wand', styles: 'wand',
+  mask: 'wand', layers: 'layers', group: 'layers', organize: 'layers', isolation: 'layers',
+  type: 'type', fonts: 'type', text: 'type', spelling: 'type', formatting: 'type',
+  file: 'folder', files: 'folder', package: 'folder', export: 'export', exports: 'export', print: 'print',
+  save: 'save', linked: 'flow', presets: 'settings', present: 'video', slide: 'video',
+  automate: 'bolt', action: 'bolt', script: 'terminal', scripts: 'terminal', command: 'terminal',
+  keyboard: 'keys', settings: 'settings', plug: 'settings', workspace: 'layout', panels: 'layout',
+  windows: 'layout', menu: 'layout', menus: 'layout', animation: 'video', animating: 'video', timeline: 'video',
+  glossary: 'book', reference: 'book', assistants: 'ai', claude: 'ai', codex: 'ai', cursor: 'ai', code: 'terminal',
+  languages: 'type', security: 'lock', password: 'lock', beginner: 'start', lightroom: 'image',
+};
+const icon = icons[page] ?? page.split('-').map((word) => topics[word]).find(Boolean)
+  ?? (page.startsWith('workflows/') ? 'folder' : /^(edit|create|design)-/.test(page) ? 'draw' : 'page');
+---
+<svg class="wiki-icon" aria-hidden="true" focusable="false" width="1em" height="1em" fill="none"
+  stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+  <use href={`/assets/guide-icons.svg#${icon}`} />
+</svg>
