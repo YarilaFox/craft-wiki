@@ -78,6 +78,8 @@ Type the exact position in **X**.
 
 In vertical type, the position field is **Y**. Press **Y** to select the tool.
 
+Set the position in **X**. **X**: swap fill and stroke. Set the width in **W**.
+
 | Readout | What it shows |
 |---|---|
 | **W**, **H** | Width and height |
@@ -88,6 +90,7 @@ In vertical type, the position field is **Y**. Press **Y** to select the tool.
   assert.ok(code.includes('Set <strong>X</strong> and <strong>Y</strong>'));
   assert.ok(code.includes('position in <strong>X</strong>'));
   assert.ok(code.includes('position field is <strong>Y</strong>. Press <kbd>Y</kbd>'));
+  assert.ok(code.includes('position in <strong>X</strong>. <kbd>X</kbd>: swap fill and stroke. Set the width in <strong>W</strong>'));
   assert.ok(code.includes('Press <kbd>V</kbd> or <kbd>A</kbd>. Use the Pen tool (<kbd>P</kbd>)'));
   assert.ok(code.includes('<strong>W</strong>, <strong>H</strong>'));
   assert.ok(code.includes('<td><kbd>X</kbd></td>'));

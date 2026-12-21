@@ -55,6 +55,15 @@ function isFieldLabel(letter, context) {
   return letter === 'D' && /\bdistance\b/i.test(context);
 }
 
+// The same letter can identify a field and a shortcut in consecutive sentences.
+function sentenceAt(node, ctx) {
+  const index = ctx.indexOf(node);
+  const parts = ctx.parent(node).children.map((child) => ctx.textContent(child));
+  const left = parts.slice(0, index).join('').split(/[.!?]\s+/).at(-1);
+  const right = parts.slice(index).join('').split(/[.!?](?:\s+|$)/, 1)[0];
+  return left + right;
+}
+
 function hasKeyContext(node, ctx, value) {
   const parent = ctx.parent(node);
   if (parent.tagName === 'td' && shortcutColumn(parent, ctx)) return true;
@@ -70,12 +79,12 @@ function hasKeyContext(node, ctx, value) {
     index -= 2;
   }
   if (/\b(?:press|hold|holding|hit|release) $/i.test(children[index - 1]?.value ?? '')) return true;
-  return /^[A-Z]$/.test(value) && !isFieldLabel(value, ctx.textContent(parent));
+  return /^[A-Z]$/.test(value) && !isFieldLabel(value, sentenceAt(node, ctx));
 }
 
 export const keycaps = {
   // Astro caches rendered Markdown by plugin name and options, excluding visitor code.
-  name: 'wiki-keycaps-v4',
+  name: 'wiki-keycaps-v5',
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {
