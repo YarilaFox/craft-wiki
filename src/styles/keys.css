@@ -49,12 +49,15 @@
     max-inline-size: 100%;
     overflow-x: auto;
 
+    & :is(thead, tbody) { display: block; grid-column: 1 / -1; margin: 0; }
+    & tr { display: grid; grid-template-columns: repeat(2, minmax(min-content, 1fr)); column-gap: .5rem; margin: 0; }
     /* Share platform widths with the header, even when one row has a long chord. */
-    & :is(thead, tbody, tr) {
-      display: grid;
-      grid-column: 1 / -1;
-      grid-template-columns: subgrid;
-      margin: 0;
+    @supports (grid-template-columns: subgrid) {
+      & :is(thead, tbody, tr) {
+        display: grid;
+        grid-column: 1 / -1;
+        grid-template-columns: subgrid;
+      }
     }
     & :is(td, th) { margin: 0; padding: .6rem 0; font-size: .875rem; }
     & :is(td, th):first-child { grid-column: 1 / -1; padding-bottom: .2rem; border: 0; color: var(--sl-color-white); font-weight: 600; }

@@ -43,7 +43,18 @@ function shortcutColumn(cell, ctx) {
   return header && /^(?:Windows and Linux|macOS|Mac|Shortcuts?(?: on macOS)?|Keys?|Keys while dragging)$/.test(ctx.textContent(header));
 }
 
-function hasKeyContext(node, ctx) {
+// The guides also describe keys without a verb ("J shows clipped highlights").
+// Keep the paired coordinate and dimension labels in readouts as ordinary text.
+function isFieldLabel(letter, context) {
+  if ('XY'.includes(letter) && /\bX\b.*\bY\b/.test(context)) return true;
+  if ('WH'.includes(letter) && /\bW\b.*\bH\b/.test(context)) return true;
+  if ('YZ'.includes(letter) && context.includes('Rotation X, Y, Z')) return true;
+  if ('HV'.includes(letter) && context.includes('H and V')) return true;
+  if ('DA'.includes(letter) && context === 'D, A') return true;
+  return letter === 'D' && /\bdistance\b/i.test(context);
+}
+
+function hasKeyContext(node, ctx, value) {
   const parent = ctx.parent(node);
   if (parent.tagName === 'td' && shortcutColumn(parent, ctx)) return true;
 
@@ -57,12 +68,13 @@ function hasKeyContext(node, ctx) {
   while (children[index - 2]?.tagName === 'strong' && /^(?:, |,? (?:and|or) )$/.test(children[index - 1]?.value)) {
     index -= 2;
   }
-  return /\b(?:press|hold|holding|hit|release) $/i.test(children[index - 1]?.value ?? '');
+  if (/\b(?:press|hold|holding|hit|release) $/i.test(children[index - 1]?.value ?? '')) return true;
+  return /^[A-Z]$/.test(value) && !isFieldLabel(value, ctx.textContent(parent));
 }
 
 export const keycaps = {
   // Astro caches rendered Markdown by plugin name and options, excluding visitor code.
-  name: 'wiki-keycaps-v2',
+  name: 'wiki-keycaps-v3',
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {
@@ -80,10 +92,10 @@ export const keycaps = {
       }
       if (node.children.length !== 1 || node.children[0].type !== 'text') return;
       const value = node.children[0].value;
-      if (node.tagName === 'strong') return shortcut(value, hasKeyContext(node, ctx));
+      if (node.tagName === 'strong') return shortcut(value, hasKeyContext(node, ctx, value));
       if (!shortcutColumn(node, ctx)) return;
-      // In ", or Shift+," the first comma is a key, not a list separator.
-      const parts = value.split(/(, (?!or |and )| or | and | \([^()]+\))/);
+      // Split after "Enter," but preserve a comma key at the start or after a modifier.
+      const parts = value.split(/((?<=\S)(?<!\w\+), | or | and | \([^()]+\))/);
       const children = parts.map((part) => shortcut(part, true) ?? text(part));
       if (children.some((child) => child.type === 'element')) {
         ctx.replaceNode(node.children[0], children);
