@@ -5,6 +5,7 @@ const key = /^(?:F(?:[1-9]|1\d|2[0-4])|Ctrl|Cmd|Shift|Option|Alt|Fn|Tab|Enter|Es
 // Single letters can be field names (X, Y, W, H), and Home and Delete can be menu items.
 const contextualKey = /^(?:Command|Control|Return|Home|End|Delete|Insert|Page Up|Page Down|(?:Left|Right|Up|Down)(?: Arrow)?|[Aa]rrow(?: keys)?|[A-Z0-9+−=,.;’'/\[\]\\`~-])$/;
 const protectedTags = new Set(['a', 'code', 'kbd']);
+const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
 const text = (value) => ({ type: 'text', value });
 const element = (tagName, children, properties = {}) => ({ type: 'element', tagName, properties, children });
 
@@ -57,11 +58,12 @@ function isFieldLabel(letter, context) {
 
 // The same letter can identify a field and a shortcut in consecutive sentences.
 function sentenceAt(node, ctx) {
-  const index = ctx.indexOf(node);
-  const parts = ctx.parent(node).children.map((child) => ctx.textContent(child));
-  const left = parts.slice(0, index).join('').split(/[.!?]\s+/).at(-1);
-  const right = parts.slice(index).join('').split(/[.!?](?:\s+|$)/, 1)[0];
-  return left + right;
+  const parent = ctx.parent(node);
+  const offset = parent.children.slice(0, ctx.indexOf(node))
+    .reduce((length, child) => length + ctx.textContent(child).length, 0);
+  // Mask abbreviation periods before uppercase labels without shifting the node offset.
+  const content = ctx.textContent(parent).replace(/\b(?:e\.g|i\.e)\./gi, (match) => match.replaceAll('.', ' '));
+  return sentences.segment(content).containing(offset)?.segment ?? '';
 }
 
 function hasKeyContext(node, ctx, value) {
@@ -84,7 +86,7 @@ function hasKeyContext(node, ctx, value) {
 
 export const keycaps = {
   // Astro caches rendered Markdown by plugin name and options, excluding visitor code.
-  name: 'wiki-keycaps-v5',
+  name: 'wiki-keycaps-v6',
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {

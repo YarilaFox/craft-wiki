@@ -106,3 +106,14 @@ Move the camera with **W**, **A**, **S** and **D**.
   assert.ok(code.includes('<strong>X</strong> shows'));
   assert.ok(code.includes('<strong>Y</strong> shows'));
 });
+
+test('keeps field context across abbreviations but stops at quoted sentence endings', async () => {
+  const { code } = await markdown.render(`The position field is "ready." **X**: swap fill and stroke.
+
+The position field, e.g. **X**, sets the horizontal value.
+
+**Y**, i.e. the vertical position, is measured in points.`);
+  assert.ok(code.includes('<kbd>X</kbd>: swap fill and stroke'));
+  assert.ok(code.includes('e.g. <strong>X</strong>'));
+  assert.ok(code.includes('<strong>Y</strong>, i.e.'));
+});
