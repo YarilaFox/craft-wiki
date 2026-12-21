@@ -4,11 +4,12 @@ const siteOrigin = 'https://craft.wiki';
 
 export function previewForEntry(entry) {
   const id = entry.id || 'index';
-  const appSlug = /^apps\/([^/]+)\//.exec(id)?.[1];
+  const appSlug = /^apps\/([^/]+)(?:\/|$)/.exec(id)?.[1];
   const app = appSlug ? appVisuals[appSlug] : undefined;
   const appName = app?.name ?? 'Craft Wiki';
   const pageTitle = id === 'index'
     ? 'Browse the Craft Apps'
+    : id === `apps/${appSlug}` ? 'Guides'
     : id.endsWith('/overview') ? 'Overview' : entry.data.title;
   const icon = app ? `/assets/apps/${appSlug}.${app.icon ?? 'webp'}` : '/assets/apps/artcraft-studio.svg';
 
@@ -32,7 +33,9 @@ export function previewOrigin() {
 
 export function previewImageUrl(preview, origin = previewOrigin()) {
   // Starlight renders a 404 page without a matching content entry/image.
-  const imageId = preview.id === '404' ? 'index' : preview.id;
+  // Generated app indexes share the existing Overview artwork.
+  const imageId = preview.id === '404' ? 'index'
+    : preview.id === `apps/${preview.appSlug}` ? `${preview.id}/overview` : preview.id;
   return new URL(`/discord/${imageId}.png`, origin).href;
 }
 

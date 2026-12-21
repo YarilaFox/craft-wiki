@@ -1,0 +1,64 @@
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { allApps } from '../../data/apps.mjs';
+import { appVisuals } from '../../data/appVisuals.mjs';
+import { appSidebar } from '../../lib/appSidebar.mjs';
+import WikiAppName from '../../components/WikiAppName.astro';
+import WikiGuideCard from '../../components/WikiGuideCard.astro';
+import { pageTypes } from '../../data/pageCategories.mjs';
+
+export function getStaticPaths() {
+  return allApps.map(([slug]) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const app = appVisuals[slug];
+const pages = await appSidebar(slug);
+const frontmatter = {
+  title: app.name,
+  description: `${app.name} documentation and guides. ${app.caption}.`,
+  tableOfContents: false, prev: false, next: false,
+};
+---
+<StarlightPage frontmatter={frontmatter}>
+  <section class="wiki-home wiki-app-index not-content" aria-labelledby="_top"
+    style={`--app-color:${app.color};--app-ink-light:${app.inkLight ?? app.color};--app-ink-dark:${app.inkDark ?? app.color}`}>
+    <header class="wiki-hero">
+      <img src={`/assets/apps/${slug}.${app.icon ?? 'webp'}`} alt="" width="72" height="72" />
+      <div class="wiki-hero-copy">
+        <p class="wiki-eyebrow">{app.type}</p>
+        <h1 id="_top"><WikiAppName {slug} name={app.name} /></h1>
+      </div>
+    </header>
+    <div class="wiki-section-heading">
+      <h2>Guides</h2>
+      <span>{pages.length} SECTIONS</span>
+    </div>
+    <div class="app-category">
+      <div class="app-grid">
+        {pages.map((page, i) => {
+          const cover = page.cover ?? (page.slug === 'overview' && app.hero ? `/assets/uploads/${slug}/${app.hero}` : undefined);
+          return (
+            <WikiGuideCard href={`/apps/${slug}/${page.slug}/`} slug={page.slug}
+              title={page.label} summary={page.summary} cover={cover} number={i + 1}
+              category={page.category ?? pageTypes[page.type] ?? 'Guide'} />
+          );
+        })}
+      </div>
+    </div>
+  </section>
+</StarlightPage>
+
+<style>
+  .wiki-app-index { padding-block:0; }
+  .wiki-app-index .wiki-hero { display:flex; align-items:center; gap:20px; padding:clamp(18px,3vw,36px) 22px; }
+  .wiki-app-index .wiki-hero img { width:clamp(44px,6vw,72px); height:auto; margin:0; }
+  .wiki-app-index .wiki-hero h1 { margin:0; font-size:clamp(28px,4vw,52px); overflow-wrap:anywhere; }
+  .wiki-app-index .wiki-eyebrow { margin:0 0 6px; color:var(--app-ink-dark); }
+  :global([data-theme="light"]) .wiki-app-index .wiki-eyebrow { color:var(--app-ink-light); }
+  .wiki-app-index .wiki-section-heading { align-items:center; }
+  @media (max-width:30rem) {
+    .wiki-app-index .wiki-hero { gap:12px; padding-inline:14px; }
+    .wiki-app-index .wiki-eyebrow { font-size:9px; }
+  }
+</style>

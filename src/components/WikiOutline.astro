@@ -1,0 +1,11 @@
+---
+const { items, nested = false } = Astro.props;
+---
+<ul class:list={{ 'wiki-outline': !nested }} aria-label={!nested ? Astro.locals.t('tableOfContents.onThisPage') : undefined}>
+  {items.map(({ slug, text, children }) => (
+    <li>
+      <a href={`#${slug}`} aria-current={slug === '_top' ? 'true' : undefined}>{text}</a>
+      {children.length > 0 && <Astro.self items={children} nested />}
+    </li>
+  ))}
+</ul>
