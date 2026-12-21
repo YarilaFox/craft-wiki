@@ -60,21 +60,57 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
   const labels = document.querySelectorAll<HTMLElement>('.wiki-sidebar-label, .wiki-sidebar-category');
   const noResults = document.querySelector<HTMLElement>('#wiki-no-results');
   // The menu persists between Astro routes. Only the article outline is page-specific.
-  let incoming: Element | null = null;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let incoming: HTMLElement | null = null;
+  let sidebarScroll = 0;
+  // Astro moves the persisted menu between documents. Only replay a list's
+  // entrance after the reader actually closes and reopens that list.
+  document.querySelector('.wiki-sidebar-inner')?.addEventListener('toggle', event => {
+    const group = event.target;
+    if (group instanceof HTMLDetailsElement && !group.open) group.removeAttribute('data-wiki-preserved');
+  }, true);
   document.addEventListener('astro:before-swap', event => {
+    sidebarScroll = document.querySelector('.sidebar-pane')?.scrollTop ?? 0;
+    document.querySelectorAll('.wiki-sidebar-inner details[open]').forEach(group => group.setAttribute('data-wiki-preserved', ''));
     incoming = (event as TransitionBeforeSwapEvent).newDocument.querySelector('.wiki-outline');
-    document.querySelector('.wiki-outline')?.remove();
   });
-  function updateCurrentPage() {
+  document.addEventListener('astro:after-swap', () => {
+    const previous = document.querySelector<HTMLElement>('.wiki-outline:not([inert])');
+    updateCurrentPage(incoming);
+    // Collapse the old outline while the new one opens. Removing it first
+    // would briefly pull every link below it up by the full outline height.
+    if (reducedMotion.matches) {
+      previous?.remove();
+    } else {
+      const timing = { duration: 240, easing: 'cubic-bezier(.22,.74,.26,1)' };
+      const closed = { height: '0px', paddingBottom: '0px', overflow: 'clip' };
+      if (previous) {
+        previous.inert = true;
+        const exit = previous.animate(
+          [{ height: previous.getBoundingClientRect().height + 'px', overflow: 'clip' }, { ...closed, opacity: 0 }],
+          { ...timing, fill: 'forwards' },
+        );
+        const remove = () => previous.remove();
+        exit.onfinish = exit.oncancel = remove;
+      }
+      if (incoming) {
+        incoming.animate([closed, { height: incoming.getBoundingClientRect().height + 'px', overflow: 'clip' }], timing);
+      }
+    }
+    incoming = null;
+    const sidebar = document.querySelector('.sidebar-pane');
+    if (sidebar) sidebar.scrollTop = sidebarScroll;
+  });
+  function updateCurrentPage(outline: HTMLElement | null) {
     const path = location.pathname;
     document.querySelector('.wiki-home-link')?.classList.toggle('active', path === '/');
     document.querySelectorAll<HTMLAnchorElement>('.wiki-app-link, .wiki-guide-links a:not([href^="#"])').forEach(link => {
       const active = link.pathname === path;
       if (active) {
         link.setAttribute('aria-current', 'page');
-        if (incoming) {
-          (link.closest('summary, .wiki-guide-category-row') ?? link).after(incoming);
-          incoming = null;
+        if (outline) {
+          (link.closest('summary, .wiki-guide-category-row') ?? link).after(outline);
+          outline = null;
         }
         let parent = link.parentElement;
         while (parent && !parent.classList.contains('wiki-sidebar-inner')) {
@@ -83,12 +119,11 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
         }
       } else link.removeAttribute('aria-current');
     });
-    watchOutline();
   }
   let stopWatching: (() => void) | undefined;
   function watchOutline() {
     stopWatching?.();
-    const outline = document.querySelector<HTMLElement>('.wiki-outline');
+    const outline = document.querySelector<HTMLElement>('.wiki-outline:not([inert])');
     if (!outline) return;
     const sections = Array.from(outline.querySelectorAll('a'), link => ({
       link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
@@ -145,7 +180,8 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
     };
     update();
   }
-  document.addEventListener('astro:page-load', updateCurrentPage);
+  updateCurrentPage(null);
+  document.addEventListener('astro:page-load', watchOutline);
   search?.addEventListener('input', () => {
     const query = search.value.trim().toLowerCase();
     let visible = 0;
