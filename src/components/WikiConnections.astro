@@ -1,0 +1,20 @@
+---
+import { sharedGuides } from '../data/apps.mjs';
+const guide = sharedGuides.find(([slug]) => slug === 'connect-ai');
+if (!guide) throw new Error('Missing connect-ai in sharedGuides.');
+const [slug, title, ext] = guide;
+---
+<a class="app-tile" href={`/apps/${slug}/overview/`} style="--app-color:#8daaff">
+  <div class="app-tile-meta"><span class="app-tile-number">GUIDE</span><span>MCP</span></div>
+  <div class="app-tile-media">
+    <img class="app-tile-fallback" src={`/assets/apps/${slug}.${ext}`} alt="" loading="lazy" />
+  </div>
+  <div class="app-tile-content">
+    <strong class="app-tile-name">Connections</strong>
+    <span class="app-caption">{title}</span>
+  </div>
+</a>
+
+<style>
+  .app-tile .app-tile-content { padding-top:22px; justify-content:space-between; }
+</style>
