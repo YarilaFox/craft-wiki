@@ -4,6 +4,7 @@ const modifier = /^(Ctrl|Control|Alt|Shift|Option|Cmd|Command|Fn|[⌘⇧⌃⌥])
 const key = /^(?:[A-Z]|F(?:[1-9]|1\d|2[0-4])|Ctrl|Cmd|Shift|Option|Alt|Fn|Tab|Enter|Esc|Escape|Space|Spacebar|Backspace|[⌘⇧⌃⌥←→↑↓])$/;
 // Home, Delete, numbers and punctuation are often menu labels or ordinary text.
 const contextualKey = /^(?:Command|Control|Return|Home|End|Delete|Insert|Page Up|Page Down|(?:Left|Right|Up|Down)(?: Arrow)?|[0-9+−=,.;’'/\[\]\\`-])$/;
+const protectedTags = new Set(['a', 'code', 'kbd']);
 const text = (value) => ({ type: 'text', value });
 const element = (tagName, children, properties = {}) => ({ type: 'element', tagName, properties, children });
 
@@ -47,6 +48,9 @@ export const keycaps = {
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {
+      for (let ancestor = ctx.parent(node); ancestor; ancestor = ctx.parent(ancestor)) {
+        if (protectedTags.has(ancestor.tagName)) return;
+      }
       if (node.tagName === 'table') {
         const head = node.children.find((child) => child.tagName === 'thead');
         const row = head?.children.find((child) => child.tagName === 'tr');
@@ -60,7 +64,6 @@ export const keycaps = {
       const value = node.children[0].value;
       if (node.tagName === 'strong') {
         const parent = ctx.parent(node);
-        if (parent.tagName === 'a') return;
         const before = parent.children[ctx.indexOf(node) - 1]?.value ?? '';
         const explicit = (parent.tagName === 'td' && shortcutColumn(parent, ctx)) || /\b(?:press|hold|hit) $/i.test(before);
         return shortcut(value, explicit);

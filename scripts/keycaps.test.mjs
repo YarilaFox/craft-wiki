@@ -32,3 +32,13 @@ test('handles bold chords, literal plus and compact Mac notation without touchin
   assert.ok(code.includes('On <strong>Home</strong>, click <strong>Delete</strong>'));
   assert.ok(code.includes('<code>Ctrl+N</code> or <kbd>F4</kbd>'));
 });
+
+test('leaves nested shortcut markup inside links unchanged', async () => {
+  const { code } = await markdown.render(
+    '[***Ctrl+S***](/guide/) and [**Ctrl+P**](/print/). Press **Ctrl+A**.'
+  );
+  assert.ok(code.includes('<a href="/guide/"><em><strong>Ctrl+S</strong></em></a>') ||
+    code.includes('<a href="/guide/"><strong><em>Ctrl+S</em></strong></a>'));
+  assert.ok(code.includes('<a href="/print/"><strong>Ctrl+P</strong></a>'));
+  assert.ok(code.includes(`<kbd>Ctrl</kbd>${separator}<kbd>A</kbd>`));
+});
