@@ -61,7 +61,8 @@ function hasKeyContext(node, ctx) {
 }
 
 export const keycaps = {
-  name: 'wiki-keycaps',
+  // Astro caches rendered Markdown by plugin name and options, excluding visitor code.
+  name: 'wiki-keycaps-v2',
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {
