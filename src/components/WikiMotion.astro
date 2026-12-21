@@ -1,7 +1,9 @@
 <script>
   import type { TransitionBeforeSwapEvent } from 'astro:transitions/client';
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const targets = '.wiki-hero-copy, .wiki-app-showcase, .wiki-section-heading, .app-category-heading, .app-tile, .wiki-thirdparty-intro, .wiki-footer';
+  const homeTargets = '.wiki-hero-copy, .wiki-app-showcase, .wiki-section-heading, .app-category-heading, .app-tile, .wiki-thirdparty-intro, .wiki-footer';
+  // In Workflows the list items, rather than the links, are the grid siblings.
+  const guideTargets = '.wiki-app-index .app-grid > .app-tile, .wiki-cat-grid > li';
   let observer: IntersectionObserver | undefined;
   let setupId = 0;
   let sidebarScroll = 0;
@@ -27,7 +29,8 @@
     } catch { disableMotion(); return; }
     if (id !== setupId || !document.documentElement.dataset.wikiMotion) return;
     const navigation = document.documentElement.dataset.wikiMotion === 'navigation';
-    if (!document.querySelector('.wiki-home')) {
+    const guides = document.querySelector('.wiki-app-index, .wiki-cat');
+    if (!guides && !document.querySelector('.wiki-home')) {
       if (!navigation) document.documentElement.dataset.wikiMotion = 'active';
       return;
     }
@@ -39,14 +42,17 @@
           entry.target.classList.add('wiki-revealed');
         });
       }, { rootMargin: '0px 0px 40px 0px', threshold: 0.05 });
-      const elements = document.querySelectorAll<HTMLElement>(targets);
-      elements.forEach(element => {
-        const siblings = [...(element.parentElement?.children ?? [])];
-        const delay = element.classList.contains('app-tile') ? Math.min(siblings.indexOf(element), 3) * 60 : 0;
-        element.style.setProperty('--wiki-reveal-delay', delay + 'ms');
-      });
+      const elements = document.querySelectorAll<HTMLElement>(guides ? guideTargets : homeTargets);
+      if (!guides) {
+        elements.forEach(element => {
+          const siblings = [...(element.parentElement?.children ?? [])];
+          const delay = element.classList.contains('app-tile') ? Math.min(siblings.indexOf(element), 3) * 60 : 0;
+          element.style.setProperty('--wiki-reveal-delay', delay + 'ms');
+        });
+      }
       // Commit the hidden initial styles before starting any transition.
       requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (id !== setupId || reducedMotion.matches) return;
         elements.forEach(element => observer?.observe(element));
         if (!navigation) document.documentElement.dataset.wikiMotion = 'active';
       }));
@@ -72,7 +78,7 @@
   });
   document.addEventListener('focusin', event => {
     if (!(event.target instanceof Element)) return;
-    const target = event.target.closest(targets);
+    const target = event.target.closest(guideTargets) ?? event.target.closest(homeTargets);
     target?.classList.add('wiki-reveal-immediate', 'wiki-revealed');
   });
   reducedMotion.addEventListener('change', disableMotion);
@@ -80,6 +86,13 @@
 </script>
 
 <style is:global>
+  /* Resolve sibling-index() at the tile so its caption inherits the same time. */
+  @property --wiki-stagger {
+    syntax: "<time>";
+    inherits: true;
+    initial-value: 0ms;
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     html[data-wiki-motion]:not([data-wiki-motion='navigation']) .wiki-header {
       animation: wiki-header-enter 1000ms cubic-bezier(.22,1,.36,1) both;
@@ -87,15 +100,15 @@
     html[data-wiki-motion]:not([data-wiki-motion='navigation']) .wiki-sidebar-inner {
       animation: wiki-sidebar-enter 1000ms cubic-bezier(.22,1,.36,1) both;
     }
-    html[data-wiki-motion] .wiki-home :is(.wiki-hero-copy, .wiki-app-showcase, .wiki-section-heading, .app-category-heading, .app-tile, .wiki-thirdparty-intro),
-    html[data-wiki-motion] body:has(.wiki-home) .wiki-footer {
+    html[data-wiki-motion] .wiki-home:where(:not(.wiki-app-index)) :is(.wiki-hero-copy, .wiki-app-showcase, .wiki-section-heading, .app-category-heading, .app-tile, .wiki-thirdparty-intro),
+    html[data-wiki-motion] body:has(.wiki-home:where(:not(.wiki-app-index))) .wiki-footer {
       opacity: 0;
       translate: 0 18px;
       pointer-events: none;
       transition: opacity 1000ms cubic-bezier(.22,1,.36,1) var(--wiki-reveal-delay, 0ms), translate 1000ms cubic-bezier(.22,1,.36,1) var(--wiki-reveal-delay, 0ms);
     }
-    html[data-wiki-motion] .wiki-home .wiki-revealed,
-    html[data-wiki-motion] body:has(.wiki-home) .wiki-footer.wiki-revealed {
+    html[data-wiki-motion] .wiki-home:where(:not(.wiki-app-index)) .wiki-revealed,
+    html[data-wiki-motion] body:has(.wiki-home:where(:not(.wiki-app-index))) .wiki-footer.wiki-revealed {
       opacity: 1;
       translate: 0 0;
       pointer-events: auto;
@@ -107,8 +120,72 @@
     html[data-wiki-motion='pending'] .wiki-header,
     html[data-wiki-motion='pending'] .wiki-sidebar-inner,
     html[data-wiki-motion='pending'] .main-pane > main:not(:has(.wiki-home)) { animation-play-state: paused; }
-    html[data-wiki-motion='navigation'] .wiki-home :is(.wiki-hero-copy, .wiki-app-showcase) { opacity:1; translate:0 0; transition:none; pointer-events:auto; }
+    html[data-wiki-motion='navigation'] .wiki-home:where(:not(.wiki-app-index)) :is(.wiki-hero-copy, .wiki-app-showcase) { opacity:1; translate:0 0; transition:none; pointer-events:auto; }
+
+    /* The title leads, then the section number, image and caption settle together. */
+    html[data-wiki-motion] .wiki-app-index .wiki-hero,
+    html[data-wiki-motion='navigation'] .wiki-page-heading {
+      animation: wiki-title-in 380ms cubic-bezier(.2,.75,.24,1) backwards;
+    }
+    html[data-wiki-motion] .wiki-app-index .wiki-hero img {
+      animation: wiki-icon-in 420ms cubic-bezier(.18,.86,.32,1.15) backwards;
+    }
+    html[data-wiki-motion] .wiki-app-index .wiki-section-heading {
+      animation: wiki-title-in 360ms 55ms cubic-bezier(.2,.75,.24,1) backwards;
+    }
+    html[data-wiki-motion] :is(.wiki-app-index .app-grid > .app-tile, .wiki-cat-grid > li) {
+      --wiki-step: 48ms;
+      &:not(.wiki-revealed, :focus-within) { opacity:0; }
+      &.wiki-revealed:not(.wiki-reveal-immediate) {
+        animation: wiki-card-in 460ms cubic-bezier(.2,.76,.22,1) calc(45ms + var(--wiki-stagger)) backwards;
+        & .app-tile-content {
+          animation: wiki-title-in 350ms cubic-bezier(.2,.76,.22,1) calc(115ms + var(--wiki-stagger)) backwards;
+        }
+      }
+    }
+
+    /* Keep native disclosure behaviour, including keyboard activation and find-in-page. */
+    @supports selector(details::details-content) and (interpolate-size:allow-keywords) and (transition-behavior:allow-discrete) {
+      .wiki-sidebar-inner details::details-content {
+        interpolate-size:allow-keywords;
+        block-size:0;
+        overflow:clip;
+        transition:block-size 220ms cubic-bezier(.22,.74,.26,1), content-visibility 220ms allow-discrete;
+      }
+      .wiki-sidebar-inner details[open]::details-content { block-size:auto; }
+      .wiki-sidebar-inner .wiki-outline {
+        interpolate-size:allow-keywords;
+        overflow:clip;
+        animation:wiki-outline-in 240ms cubic-bezier(.22,.74,.26,1);
+      }
+    }
+    .wiki-sidebar-inner :is(details[open] > :is(.wiki-guide-links, .wiki-guide-children, .wiki-guide-category-pages) > :not(.wiki-outline), .wiki-outline > li) {
+      --wiki-step: 24ms;
+      animation: wiki-row-in 250ms cubic-bezier(.2,.74,.26,1) var(--wiki-stagger) backwards;
+      &:focus-within { animation-duration: 0s; animation-delay: 0s; }
+    }
+
+    /* Cap the cascade so long reference lists never wait for the whole column. */
+    :is(.wiki-app-index .app-grid > .app-tile, .wiki-cat-grid > li,
+        .wiki-sidebar-inner :is(.wiki-guide-links, .wiki-guide-children, .wiki-guide-category-pages, .wiki-outline) > *) {
+      --wiki-stagger: calc(var(--wiki-step) * 5);
+      @supports (animation-delay: calc(sibling-index() * 1ms)) {
+        --wiki-stagger: calc(min(sibling-index() - 1, 5) * var(--wiki-step));
+      }
+      @supports not (animation-delay: calc(sibling-index() * 1ms)) {
+        &:first-child { --wiki-stagger: 0ms; }
+        &:nth-child(2) { --wiki-stagger: var(--wiki-step); }
+        &:nth-child(3) { --wiki-stagger: calc(var(--wiki-step) * 2); }
+        &:nth-child(4) { --wiki-stagger: calc(var(--wiki-step) * 3); }
+        &:nth-child(5) { --wiki-stagger: calc(var(--wiki-step) * 4); }
+      }
+    }
   }
+  @keyframes wiki-title-in { from { opacity:0; translate:0 9px; } }
+  @keyframes wiki-icon-in { from { scale:.85; } }
+  @keyframes wiki-card-in { from { opacity:0; translate:0 18px; scale:.98; } }
+  @keyframes wiki-row-in { from { opacity:0; translate:-6px -2px; } }
+  @keyframes wiki-outline-in { from { block-size:0; } to { block-size:auto; } }
   ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
   html[data-wiki-loading]::after { content:''; position:fixed; z-index:9999; top:0; left:0; width:100%; height:2px; background:var(--sl-color-accent); animation:wiki-navigation-loading 1s ease-in-out infinite; transform-origin:left; pointer-events:none; }
   @keyframes wiki-page-enter { from { opacity: 0; } to { opacity: 1; } }
