@@ -42,3 +42,36 @@ test('leaves nested shortcut markup inside links unchanged', async () => {
   assert.ok(code.includes('<a href="/print/"><strong>Ctrl+P</strong></a>'));
   assert.ok(code.includes(`<kbd>Ctrl</kbd>${separator}<kbd>A</kbd>`));
 });
+
+test('recognizes punctuation, space and arrow shortcuts from the VectorCraft reference', async () => {
+  const { code } = await markdown.render(`| Keys | Action |
+|---|---|
+| Shift+~ | Curvature |
+| , or Shift+, | Apply the last color |
+| Space+Shift, held before you press | Rotate view |
+| Arrow keys | Move |
+| Shift+arrow keys | Move farther |
+| P, +, -, Shift+C | Pen tools |`);
+  assert.ok(code.includes(`<kbd>Shift</kbd>${separator}<kbd>~</kbd>`));
+  assert.ok(code.includes(`<kbd>,</kbd> or <span class="wiki-shortcut"><kbd>Shift</kbd>${separator}<kbd>,</kbd>`));
+  assert.ok(code.includes(`<kbd>Space</kbd>${separator}<kbd>Shift</kbd></span>, held before you press`));
+  assert.ok(code.includes('<kbd>Arrow keys</kbd>'));
+  assert.ok(code.includes(`<kbd>Shift</kbd>${separator}<kbd>arrow keys</kbd>`));
+  assert.ok(code.includes('<kbd>P</kbd>, <kbd>+</kbd>, <kbd>-</kbd>, '));
+});
+
+test('distinguishes single-letter field names from keys and tool shortcuts', async () => {
+  const { code } = await markdown.render(`Set **X** and **Y**. Press **V** or **A**. Use the Pen tool (**P**).
+
+| Readout | What it shows |
+|---|---|
+| **W**, **H** | Width and height |
+
+| Key | Action |
+|---|---|
+| **X** | Swap |`);
+  assert.ok(code.includes('Set <strong>X</strong> and <strong>Y</strong>'));
+  assert.ok(code.includes('Press <kbd>V</kbd> or <kbd>A</kbd>. Use the Pen tool (<kbd>P</kbd>)'));
+  assert.ok(code.includes('<strong>W</strong>, <strong>H</strong>'));
+  assert.ok(code.includes('<td><kbd>X</kbd></td>'));
+});

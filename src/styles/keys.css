@@ -43,16 +43,24 @@
 /* Stack the command above both platforms. Scroll the table rather than splitting a chord. */
 @media (max-width: 36rem) {
   .sl-markdown-content table[data-shortcuts="platforms"]:has(kbd) {
-    display: block;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(min-content, 1fr));
+    column-gap: .5rem;
     max-inline-size: 100%;
     overflow-x: auto;
 
-    & :is(thead, tbody) { display: block; margin: 0; }
-    & tr { display: grid; margin: 0; grid-template-columns: repeat(2, minmax(min-content, 1fr)); column-gap: .75rem; }
+    /* Share platform widths with the header, even when one row has a long chord. */
+    & :is(thead, tbody, tr) {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      margin: 0;
+    }
     & :is(td, th) { margin: 0; padding: .6rem 0; font-size: .875rem; }
     & :is(td, th):first-child { grid-column: 1 / -1; padding-bottom: .2rem; border: 0; color: var(--sl-color-white); font-weight: 600; }
     & :is(td, th):not(:first-child) { padding-top: .2rem; }
     & th:first-child { position: absolute; clip-path: inset(50%); }
-    & kbd { font-size: .8125rem; padding-inline: .3em; }
+    & kbd { font-size: .8125rem; padding-inline: .22em; }
+    & .wiki-key-separator { min-inline-size: .75em; }
   }
 }
