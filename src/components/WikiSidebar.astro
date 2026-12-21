@@ -63,6 +63,38 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let incoming: HTMLElement | null = null;
   let sidebarScroll = 0;
+  let anchor: { link: Element; offset: number } | undefined;
+  let anchorFrame = 0;
+
+  // A link's position in the scrollable content excludes wheel and touch movement.
+  function contentOffset(pane: Element, link: Element) {
+    return Math.round(link.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop);
+  }
+
+  function restoreSidebar(pane: HTMLElement) {
+    const pin = anchor;
+    anchor = undefined;
+    pane.scrollTop = sidebarScroll;
+    if (!pin || !pane.clientHeight) return;
+
+    // Native anchoring may pick a row above the outline instead of the clicked link.
+    // Apply only the layout delta so the reader can still scroll during the swap.
+    pane.setAttribute('data-wiki-anchoring', '');
+    const compensate = () => {
+      if (pane.clientHeight && pin.link.getClientRects().length) {
+        const next = contentOffset(pane, pin.link);
+        if (next !== pin.offset) pane.scrollTop += next - pin.offset;
+        pin.offset = next;
+        if (pane.querySelector('.wiki-outline[inert]')) {
+          anchorFrame = requestAnimationFrame(compensate);
+          return;
+        }
+      }
+      pane.removeAttribute('data-wiki-anchoring');
+    };
+    compensate();
+  }
+
   // Astro moves the persisted menu between documents. Only replay a list's
   // entrance after the reader actually closes and reopens that list.
   document.querySelector('.wiki-sidebar-inner')?.addEventListener('toggle', event => {
@@ -70,9 +102,16 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
     if (group instanceof HTMLDetailsElement && !group.open) group.removeAttribute('data-wiki-preserved');
   }, true);
   document.addEventListener('astro:before-swap', event => {
-    sidebarScroll = document.querySelector('.sidebar-pane')?.scrollTop ?? 0;
+    cancelAnimationFrame(anchorFrame);
+    const pane = document.querySelector('.sidebar-pane');
+    pane?.removeAttribute('data-wiki-anchoring');
+    const { sourceElement, newDocument } = event as TransitionBeforeSwapEvent;
+    const link = sourceElement?.closest('.wiki-sidebar-inner a');
+    sidebarScroll = pane?.scrollTop ?? 0;
+    anchor = pane && sidebarScroll > 0 && link && link.getClientRects().length
+      ? { link, offset: contentOffset(pane, link) } : undefined;
     document.querySelectorAll('.wiki-sidebar-inner details[open]').forEach(group => group.setAttribute('data-wiki-preserved', ''));
-    incoming = (event as TransitionBeforeSwapEvent).newDocument.querySelector('.wiki-outline');
+    incoming = newDocument.querySelector('.wiki-outline');
   });
   document.addEventListener('astro:after-swap', () => {
     const previous = document.querySelector<HTMLElement>('.wiki-outline:not([inert])');
@@ -98,8 +137,8 @@ const appBySlug = Object.fromEntries(apps.map((app) => [app[0], app]));
       }
     }
     incoming = null;
-    const sidebar = document.querySelector('.sidebar-pane');
-    if (sidebar) sidebar.scrollTop = sidebarScroll;
+    const sidebar = document.querySelector<HTMLElement>('.sidebar-pane');
+    if (sidebar) restoreSidebar(sidebar);
   });
   function updateCurrentPage(outline: HTMLElement | null) {
     const path = location.pathname;

@@ -94,7 +94,7 @@
 
   @media (prefers-reduced-motion: no-preference) {
     html { scroll-behavior: smooth; }
-    .sidebar-pane { overflow-anchor: none; }
+    .wiki-outline, .sidebar-pane[data-wiki-anchoring] { overflow-anchor: none; }
     html[data-wiki-motion]:not([data-wiki-motion='navigation']) .wiki-header {
       animation: wiki-header-enter 1000ms cubic-bezier(.22,1,.36,1) both;
     }
