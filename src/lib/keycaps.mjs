@@ -1,0 +1,77 @@
+// Existing guides use **Ctrl+S**, **⌘S** and plain text in shortcut columns.
+// Recognize whole labels only. Inline code, links and authored <kbd> stay intact.
+const modifier = /^(Ctrl|Control|Alt|Shift|Option|Cmd|Command|Fn|[⌘⇧⌃⌥])\+/;
+const key = /^(?:[A-Z]|F(?:[1-9]|1\d|2[0-4])|Ctrl|Cmd|Shift|Option|Alt|Fn|Tab|Enter|Esc|Escape|Space|Spacebar|Backspace|[⌘⇧⌃⌥←→↑↓])$/;
+// Home, Delete, numbers and punctuation are often menu labels or ordinary text.
+const contextualKey = /^(?:Command|Control|Return|Home|End|Delete|Insert|Page Up|Page Down|(?:Left|Right|Up|Down)(?: Arrow)?|[0-9+−=,.;’'/\[\]\\`-])$/;
+const text = (value) => ({ type: 'text', value });
+const element = (tagName, children, properties = {}) => ({ type: 'element', tagName, properties, children });
+
+function keycap(label) {
+  if (['Cmd', 'Command', '⌘'].includes(label)) {
+    return element('kbd', [
+      element('span', [text('Command')], { class: 'sr-only' }),
+      element('span', [text('⌘')], { 'aria-hidden': 'true' }),
+    ]);
+  }
+  return element('kbd', [text(label)]);
+}
+
+function shortcut(value, explicit) {
+  const children = [];
+  let match;
+  while ((match = modifier.exec(value))) {
+    children.push(keycap(match[1]), element('span', [text('+')], { class: 'wiki-key-separator' }));
+    value = value.slice(match[0].length);
+  }
+  while (value.length > 1 && /^[⌘⇧⌃⌥]/.test(value)) {
+    children.push(keycap(value[0]));
+    value = value.slice(1);
+  }
+  if (!key.test(value) && !((explicit || children.length) && contextualKey.test(value))) return;
+  if (!children.length) return keycap(value);
+  return element('span', [...children, keycap(value)], { class: 'wiki-shortcut' });
+}
+
+function shortcutColumn(cell, ctx) {
+  const rowGroup = ctx.parent(ctx.parent(cell));
+  if (rowGroup?.tagName !== 'tbody') return false;
+  const head = ctx.parent(rowGroup).children.find((child) => child.tagName === 'thead');
+  const row = head?.children.find((child) => child.tagName === 'tr');
+  const header = row?.children[ctx.indexOf(cell)];
+  return header && /^(?:Windows and Linux|macOS|Mac|Shortcuts?(?: on macOS)?|Keys?)$/.test(ctx.textContent(header));
+}
+
+export const keycaps = {
+  name: 'wiki-keycaps',
+  element: {
+    filter: ['strong', 'td', 'table'],
+    visit(node, ctx) {
+      if (node.tagName === 'table') {
+        const head = node.children.find((child) => child.tagName === 'thead');
+        const row = head?.children.find((child) => child.tagName === 'tr');
+        const labels = row?.children.filter((cell) => cell.tagName === 'th').map((cell) => ctx.textContent(cell));
+        if (labels?.length === 3 && labels[1] === 'Windows and Linux' && /^(Mac|macOS)$/.test(labels[2])) {
+          ctx.setProperty(node, 'data-shortcuts', 'platforms');
+        }
+        return;
+      }
+      if (node.children.length !== 1 || node.children[0].type !== 'text') return;
+      const value = node.children[0].value;
+      if (node.tagName === 'strong') {
+        const parent = ctx.parent(node);
+        if (parent.tagName === 'a') return;
+        const before = parent.children[ctx.indexOf(node) - 1]?.value ?? '';
+        const explicit = (parent.tagName === 'td' && shortcutColumn(parent, ctx)) || /\b(?:press|hold|hit) $/i.test(before);
+        return shortcut(value, explicit);
+      }
+      if (!shortcutColumn(node, ctx)) return;
+      // Keep list punctuation and tool names outside each key combination.
+      const parts = value.split(/(, | or | and | \([^()]+\))/);
+      const children = parts.map((part) => shortcut(part, true) ?? text(part));
+      if (children.some((child) => child.type === 'element')) {
+        ctx.replaceNode(node.children[0], children);
+      }
+    },
+  },
+};

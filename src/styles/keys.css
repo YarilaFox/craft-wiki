@@ -1,0 +1,54 @@
+/* Keep a single chord together, allowing lists to wrap between shortcuts. */
+.sl-markdown-content .wiki-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  white-space: nowrap;
+}
+
+/* Align the separator with the legends above the thicker bottom key border. */
+.wiki-key-separator {
+  font: 500 .85em/1 var(--sl-font-mono);
+  min-inline-size: .85em;
+  text-align: center;
+  padding-block-end: 2px;
+}
+
+.sl-markdown-content kbd {
+  display: inline-block;
+  min-inline-size: 1.8em;
+  margin: 0;
+  padding: .12em .44em;
+  border: 1px solid #515460;
+  border-bottom: 3px solid #444754;
+  border-radius: 5px;
+  background: linear-gradient(#343640, #282a34);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 1px 2px #0002;
+  color: #fafaff;
+  font: 550 .85em/1.35 var(--sl-font-mono);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.sl-markdown-content kbd:has(> .sr-only) { padding-inline: .2em; }
+.sl-markdown-content :not(.wiki-shortcut) > kbd + kbd { margin-inline-start: .2em; }
+:root[data-theme='light'] .sl-markdown-content kbd {
+  background: linear-gradient(#fff, #f5f4f1);
+  border-color: #cfceca;
+  border-bottom-color: #b9b8b4;
+  color: var(--wiki-light-ink);
+}
+
+/* Stack the command above both platforms on a phone. Keep wider reference tables scrollable. */
+@media (max-width: 36rem) {
+  .sl-markdown-content table[data-shortcuts="platforms"]:has(kbd) {
+    & :is(thead, tbody) { display: block; margin: 0; }
+    & tr { display: grid; margin: 0; grid-template-columns: 1fr 1fr; column-gap: .75rem; }
+    & :is(td, th) { min-width: 0; margin: 0; padding: .6rem 0; font-size: .875rem; }
+    & :is(td, th):first-child { grid-column: 1 / -1; padding-bottom: .2rem; border: 0; color: var(--sl-color-white); font-weight: 600; }
+    & :is(td, th):not(:first-child) { padding-top: .2rem; }
+    & th:first-child { position: absolute; clip-path: inset(50%); }
+    & .wiki-shortcut { flex-wrap: wrap; max-width: 100%; }
+    & kbd { font-size: .8125rem; padding-inline: .3em; }
+  }
+}
