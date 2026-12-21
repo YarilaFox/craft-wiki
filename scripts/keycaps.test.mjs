@@ -49,6 +49,8 @@ test('recognizes punctuation, space and arrow shortcuts from the VectorCraft ref
 | Shift+~ | Curvature |
 | , or Shift+, | Apply the last color |
 | Shift+, or Shift+. | Change the size |
+| ⌘+, or ⌘+Shift+, | Command shortcuts |
+| Ctrl++, Ctrl+- | Zoom |
 | Enter, or double-click | Open the dialog |
 | Return, or double-click | Open the dialog on Mac |
 | Space+Shift, held before you press | Rotate view |
@@ -58,6 +60,9 @@ test('recognizes punctuation, space and arrow shortcuts from the VectorCraft ref
   assert.ok(code.includes(`<kbd>Shift</kbd>${separator}<kbd>~</kbd>`));
   assert.ok(code.includes(`<kbd>,</kbd> or <span class="wiki-shortcut"><kbd>Shift</kbd>${separator}<kbd>,</kbd>`));
   assert.ok(code.includes(`<kbd>Shift</kbd>${separator}<kbd>,</kbd></span> or `));
+  assert.ok(code.includes(`⌘</span></kbd>${separator}<kbd>,</kbd></span> or <span class="wiki-shortcut">`));
+  assert.ok(code.includes(`⌘</span></kbd>${separator}<kbd>Shift</kbd>${separator}<kbd>,</kbd>`));
+  assert.ok(code.includes(`<kbd>+</kbd></span>, <span class="wiki-shortcut"><kbd>Ctrl</kbd>${separator}<kbd>-</kbd>`));
   assert.ok(code.includes('<kbd>Enter</kbd>, or double-click'));
   assert.ok(code.includes('<kbd>Return</kbd>, or double-click'));
   assert.ok(code.includes(`<kbd>Space</kbd>${separator}<kbd>Shift</kbd></span>, held before you press`));
@@ -69,6 +74,10 @@ test('recognizes punctuation, space and arrow shortcuts from the VectorCraft ref
 test('distinguishes single-letter field names from keys and tool shortcuts', async () => {
   const { code } = await markdown.render(`Set **X** and **Y**. Press **V** or **A**. Use the Pen tool (**P**).
 
+Type the exact position in **X**.
+
+In vertical type, the position field is **Y**. Press **Y** to select the tool.
+
 | Readout | What it shows |
 |---|---|
 | **W**, **H** | Width and height |
@@ -77,6 +86,8 @@ test('distinguishes single-letter field names from keys and tool shortcuts', asy
 |---|---|
 | **X** | Swap |`);
   assert.ok(code.includes('Set <strong>X</strong> and <strong>Y</strong>'));
+  assert.ok(code.includes('position in <strong>X</strong>'));
+  assert.ok(code.includes('position field is <strong>Y</strong>. Press <kbd>Y</kbd>'));
   assert.ok(code.includes('Press <kbd>V</kbd> or <kbd>A</kbd>. Use the Pen tool (<kbd>P</kbd>)'));
   assert.ok(code.includes('<strong>W</strong>, <strong>H</strong>'));
   assert.ok(code.includes('<td><kbd>X</kbd></td>'));

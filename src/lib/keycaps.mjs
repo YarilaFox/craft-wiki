@@ -44,8 +44,9 @@ function shortcutColumn(cell, ctx) {
 }
 
 // The guides also describe keys without a verb ("J shows clipped highlights").
-// Keep the paired coordinate and dimension labels in readouts as ordinary text.
+// Keep coordinate and dimension labels in readouts as ordinary text.
 function isFieldLabel(letter, context) {
+  if ('XYWH'.includes(letter) && /\b(?:position|coordinate|width|height|field)\b/i.test(context)) return true;
   if ('XY'.includes(letter) && /\bX\b.*\bY\b/.test(context)) return true;
   if ('WH'.includes(letter) && /\bW\b.*\bH\b/.test(context)) return true;
   if ('YZ'.includes(letter) && context.includes('Rotation X, Y, Z')) return true;
@@ -74,7 +75,7 @@ function hasKeyContext(node, ctx, value) {
 
 export const keycaps = {
   // Astro caches rendered Markdown by plugin name and options, excluding visitor code.
-  name: 'wiki-keycaps-v3',
+  name: 'wiki-keycaps-v4',
   element: {
     filter: ['strong', 'td', 'table'],
     visit(node, ctx) {
@@ -94,8 +95,8 @@ export const keycaps = {
       const value = node.children[0].value;
       if (node.tagName === 'strong') return shortcut(value, hasKeyContext(node, ctx, value));
       if (!shortcutColumn(node, ctx)) return;
-      // Split after "Enter," but preserve a comma key at the start or after a modifier.
-      const parts = value.split(/((?<=\S)(?<!\w\+), | or | and | \([^()]+\))/);
+      // A comma after "⌘+" is a key. A comma after "Ctrl++" separates shortcuts.
+      const parts = value.split(/((?<=\S)(?<![^\s+]\+), | or | and | \([^()]+\))/);
       const children = parts.map((part) => shortcut(part, true) ?? text(part));
       if (children.some((child) => child.type === 'element')) {
         ctx.replaceNode(node.children[0], children);
